@@ -5,27 +5,35 @@ namespace Sunnysideup\EcommerceSecondHandProduct;
 use Override;
 use SilverStripe\Forms\Validation\CompositeValidator;
 use SilverStripe\Forms\FieldList;
+use Page;
 use SilverStripe\AssetAdmin\Forms\UploadField;
 use SilverStripe\Assets\Image;
 use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\CheckboxField;
+use SilverStripe\Forms\CurrencyField;
 use SilverStripe\Forms\DateField;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\GridField\GridFieldConfig_RecordViewer;
 use SilverStripe\Forms\HeaderField;
+use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\NumericField;
+use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Forms\ReadonlyField;
+use SilverStripe\Forms\SearchableDropdownField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\ORM\FieldType\DBBoolean;
+use SilverStripe\ORM\FieldType\DBDate;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Group;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
+use SilverStripe\Security\SecurityToken;
 use Sunnysideup\Ecommerce\Api\ClassHelpers;
 use Sunnysideup\Ecommerce\Config\EcommerceConfig;
 use Sunnysideup\Ecommerce\Forms\Fields\EcommerceCMSButtonField;
@@ -33,17 +41,11 @@ use Sunnysideup\Ecommerce\Model\Extensions\EcommerceRole;
 use Sunnysideup\Ecommerce\Pages\Product;
 use Sunnysideup\EcommerceSecondHandProduct\Api\CodeGenerator;
 use Sunnysideup\EcommerceSecondHandProduct\Cms\SecondHandProductAdmin;
+use Sunnysideup\EcommerceSecondHandProduct\Forms\SecondHandValidator;
 use Sunnysideup\EcommerceSecondHandProduct\Model\SecondHandArchive;
 use Sunnysideup\GoogleAddressField\GoogleAddressField;
 use Sunnysideup\PermissionProvider\Api\PermissionProviderFactory;
 use Sunnysideup\PermissionProvider\Interfaces\PermissionProviderFactoryProvider;
-use Page;
-use SilverStripe\Control\Director;
-use SilverStripe\Forms\LiteralField;
-use SilverStripe\Forms\OptionsetField;
-use SilverStripe\Forms\SearchableDropdownField;
-use SilverStripe\ORM\FieldType\DBDate;
-use Sunnysideup\EcommerceSecondHandProduct\Forms\SecondHandValidator;
 
 /**
  * Class \Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct
@@ -92,7 +94,6 @@ use Sunnysideup\EcommerceSecondHandProduct\Forms\SecondHandValidator;
  */
 class SecondHandProduct extends Product implements PermissionProviderFactoryProvider
 {
-
     private static $sell_on_behalf_array = [
         0 => 'Trade-in',
         1 => 'On behalf',
@@ -148,6 +149,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
         'SoldPrice' => 'Currency',
         'PurchasePrice' => 'Currency',
         'ProductQuality' => 'Enum("1, 2, 3, 4, 5, 6, 7, 8, 9, 10","10")',
+        'Notes' => 'Text',
         'IncludesBoxOrCase' => "Enum('No, Box, Case, Both','No')",
         'SellingOnBehalf' => 'Int',
         'OriginalManual' => 'Boolean',
@@ -266,8 +268,6 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
     private static $second_hand_admin_user_firstname = '';
 
     private static $second_hand_admin_user_surname = '';
-
-    private static $second_hand_admin_user_password = '';
 
     /**
      * standard SS declaration.
@@ -512,18 +512,14 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
                     )
                 )
                     ->setDescription('If this box is ticked then this product will appear in the "Featured Products" box on the home page'),
-                TextField::create('Title', 'Product Title'),
                 ReadonlyField::create('CanBeSold', 'For Sale', DBField::create_field(DBBoolean::class, $this->canPurchase())->Nice()),
                 ReadonlyField::create('CreatedNice', 'First Entered', $this->getCreatedNice()),
                 TextField::create('InternalItemIDCalculated', 'Product Code')->setReadonly(true),
-                NumericField::create('PurchasePrice', 'Purchase Price')
-                    ->setScale(2)
+                CurrencyField::create('PurchasePrice', 'Purchase Price')
                     ->setDescription('Price paid for the product'),
-                NumericField::create('Price', 'Sale Price')
-                    ->setScale(2)
+                CurrencyField::create('Price', 'Selling for Price')
                     ->setDescription('Selling price'),
-                NumericField::create('SoldPrice', 'Sold Price')
-                    ->setScale(2)
+                CurrencyField::create('SoldPrice', 'Sold Price')
                     ->setDescription('The price that the product actually sold for'),
                 TextField::create('SerialNumber', 'Serial Number')
                     ->setDescription('Enter the serial number of the product here'),
@@ -533,6 +529,8 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
                     $this->dbObject('ProductQuality')->enumValues()
                 )
                     ->setDescription($qualityFieldDescription),
+                TextareaField::create('Notes', 'Notes')
+                    ->setDescription('Optional notes about the product, these notes will not be displayed to the public.'),
                 DropdownField::create(
                     'IncludesBoxOrCase',
                     'Includes Box/Case',
@@ -570,6 +568,9 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
                 TextareaField::create('MetaDescription', 'Meta Description'),
             ]
         );
+
+        // product title goes first on the main tab
+        $fields->findOrMakeTab('Root.Main')->unshift(TextField::create('Title', 'Product Title'));
 
 
         //replace InternalItemID field with a read only field
@@ -688,6 +689,9 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
             )
         );
 
+        // allows the app to adjust the fields once they have all been added.
+        $this->extend('updateSecondHandCMSFieldsAfterBuild', $fields);
+
         if ($this->HasBeenSold()) {
             $fields = $fields->makeReadonly();
             $fields->replaceField($categoriesTable->Name, $categoriesTable);
@@ -734,14 +738,14 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
     {
         $classURLSegment = ClassHelpers::sanitise_class_name(SecondHandProduct::class);
 
-        return '/admin/secondhandproducts/' . $classURLSegment . '/archive/?productid=' . $this->ID;
+        return SecurityToken::inst()->addToUrl('/admin/secondhandproducts/' . $classURLSegment . '/archive/?productid=' . $this->ID);
     }
 
     public static function restore_link(int $id): string
     {
         $classURLSegment = ClassHelpers::sanitise_class_name(SecondHandProduct::class);
 
-        return '/admin/secondhandproducts/' . $classURLSegment . '/restore/?productid=' . $id;
+        return SecurityToken::inst()->addToUrl('/admin/secondhandproducts/' . $classURLSegment . '/restore/?productid=' . $id);
     }
 
     public function ModelAdminLink(): string
@@ -885,10 +889,6 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
         return PermissionProviderFactory::inst()
             ->setParentGroup(EcommerceRole::get_category())
 
-            ->setEmail(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_user_email'))
-            ->setFirstName(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_user_firstname'))
-            ->setSurname(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_user_surname'))
-            ->setPassword(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_user_password'))
             ->setGroupName(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_group_name'))
             ->setCode(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_group_code'))
             ->setPermissionCode(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_permission_code'))
@@ -906,7 +906,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
             ->setSort(250)
             ->setDescription(EcommerceConfig::get(SecondHandProduct::class, 'second_hand_admin_permission_help'))
 
-            ->CreateGroupAndMember();
+            ->CreateGroup();
     }
 
     public function exportFields()

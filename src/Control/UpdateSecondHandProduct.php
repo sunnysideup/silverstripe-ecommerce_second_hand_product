@@ -2,9 +2,8 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Control;
 
-use Override;
 use SilverStripe\Control\Controller;
-use SilverStripe\Core\Convert;
+use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\Versioned\Versioned;
 use Sunnysideup\EcommerceSecondHandProduct\Api\SecondHandProductActions;
 use Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct;
@@ -15,6 +14,8 @@ use Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct;
  */
 class UpdateSecondHandProduct extends Controller
 {
+    use SecondHandControllerTrait;
+
     private static $allowed_actions = [
         'removefromsale' => '->MyPermissionCheck',
         'archive' => '->MyPermissionCheck',
@@ -31,10 +32,11 @@ class UpdateSecondHandProduct extends Controller
 
     public function removefromsale($request)
     {
+        $this->requireWriteAuthentication($request);
         $unpublished = false;
         $otherID = $request->param('OtherID');
         if (! empty($otherID)) {
-            $internalItemID = Convert::raw2sql($otherID);
+            $internalItemID = (string) $otherID;
             if ($internalItemID) {
                 // do not use caching here - ...
                 // $secondHandProduct = DataObject::get_one(SecondHandProduct::class, ['InternalItemID' => $internalItemID]);
@@ -46,7 +48,7 @@ class UpdateSecondHandProduct extends Controller
                     $secondHandProduct->writeToStage(Versioned::DRAFT);
 
                     //no need to publish recursive here to reduce time!
-                    $secondHandProduct->publishSingle();
+                    $unpublished = (bool) $secondHandProduct->publishSingle();
                 }
             }
         }
@@ -56,10 +58,11 @@ class UpdateSecondHandProduct extends Controller
 
     public function archive($request)
     {
+        $this->requireWriteAuthentication($request);
         $archived = false;
         $otherID = $request->param('OtherID');
         if (! empty($otherID)) {
-            $internalItemID = Convert::raw2sql($otherID);
+            $internalItemID = (string) $otherID;
             $secondHandProduct = SecondHandProduct::get()->filter(['InternalItemID' => $internalItemID])->first();
             if ($secondHandProduct) {
                 $archived = SecondHandProductActions::archive($secondHandProduct->ID);
@@ -70,22 +73,13 @@ class UpdateSecondHandProduct extends Controller
     }
 
     /**
-     * @return bool
+     * Requests authenticated by secret code (Bearer header) are fine.
+     * Requests authenticated by a logged-in session need a valid security token (CSRF).
      */
-    public function MyPermissionCheck()
+    protected function requireWriteAuthentication($request): void
     {
-        $codesWithIPs = $this->Config()->get('secret_codes');
-        $code = $this->request->param('ID');
-
-        return ControllerPermissionChecker::permissionCheck($codesWithIPs, $code);
-    }
-
-    #[Override]
-    protected function init()
-    {
-        parent::init();
-        if (! $this->MyPermissionCheck()) {
-            die('you do not have access');
+        if (! $this->hasValidWriteAuthentication($request)) {
+            throw new HTTPResponse_Exception('Invalid or missing security token', 403);
         }
     }
 }

@@ -25,31 +25,36 @@ class SecondHandProductActions
 
     public static function quick_disable_or_enable(bool $enable, $buyable, ?int $archivedByID = 0, ?string $databaseName = '')
     {
-        if (Director::isLive() && ($buyable && $buyable->exists() && $buyable->InternalItemID)) {
-            $dbName = $databaseName ?: DB::get_conn()->getSelectedDatabase();
-            foreach (['', '_Live'] as $ext) {
-                $archivedByLine = '';
-                $dateItemSoldLine = '';
-                $priceLine = '';
-                $zeroOrOne = 0;
-                if (!$archivedByID) {
-                    $archivedByID = 0;
+        if (Director::isLive()) {
+            if ($buyable && $buyable->exists() && $buyable->InternalItemID) {
+                $dbName = $databaseName ?: DB::get_conn()->getSelectedDatabase();
+                // the database name is used as an identifier - only allow safe characters.
+                if (! is_string($dbName) || ! preg_match('/^[A-Za-z0-9_$]+$/', $dbName)) {
+                    return;
                 }
+                $archivedByID = (int) $archivedByID;
 
-                if (false === $enable) {
-                    if ($archivedByID !== 0) {
-                        $archivedByLine = 'SecondHandProduct' . $ext . '.ArchivedByID = ' . $archivedByID . ',';
-                    }
-
-                    $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'' . date('Y-m-d') . "',";
+                foreach (['', '_Live'] as $ext) {
+                    $archivedByLine = '';
+                    $dateItemSoldLine = '';
+                    $priceLine = '';
                     $zeroOrOne = 0;
-                } else {
-                    $price = $buyable->Price ?: 0;
-                    $priceLine = '' . $dbName . '.Product' . $ext . '.Price = ' . $price . ',';
-                    $archivedByLine = '' . $dbName . '.SecondHandProduct' . $ext . '.ArchivedByID = 0,';
-                    $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'\',';
-                    $zeroOrOne = 1;
-                }
+                    if (!$archivedByID) {
+                        $archivedByID = 0;
+                    }
+                    if (false === $enable) {
+                        if ($archivedByID) {
+                            $archivedByLine = 'SecondHandProduct' . $ext . '.ArchivedByID = ' . $archivedByID . ',';
+                        }
+                        $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'' . date('Y-m-d') . "',";
+                        $zeroOrOne = 0;
+                    } else {
+                        $price = (float) ($buyable->Price ?: 0);
+                        $priceLine = '' . $dbName . '.Product' . $ext . '.Price = ' . $price . ',';
+                        $archivedByLine = '' . $dbName . '.SecondHandProduct' . $ext . '.ArchivedByID = 0,';
+                        $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'\',';
+                        $zeroOrOne = 1;
+                    }
 
                 $sql = '
                         UPDATE ' . $dbName . '.Product' . $ext . '
@@ -68,11 +73,12 @@ class SecondHandProductActions
                             ' . $dbName . '."SiteTree' . $ext . '"."ShowInSearch" = ' . $zeroOrOne . '
 
                         WHERE
-                            ' . $dbName . '."Product' . $ext . '"."InternalItemID" = \'' . $buyable->InternalItemID . '\'
+                            ' . $dbName . '."Product' . $ext . '"."InternalItemID" = ?
                         ;
                     ';
-                // limit can not be used here...
-                DB::query($sql);
+                    // limit can not be used here...
+                    DB::prepared_query($sql, [(string) $buyable->InternalItemID]);
+                }
             }
         }
     }
@@ -98,15 +104,21 @@ class SecondHandProductActions
     public static function restore(int $id)
     {
         $restoredPage = Versioned::get_latest_version(SiteTree::class, $id);
+        if (! $restoredPage) {
+            return new HTTPResponse("SiteTree #{$id} not found", 400);
+        }
+        // only second hand products can be restored here
+        if (! is_a($restoredPage->ClassName, SecondHandProduct::class, true)) {
+            return new HTTPResponse("SiteTree #{$id} is not a second hand product", 400);
+        }
         $parentID = $restoredPage->ParentID;
         if ($parentID) {
             self::ensureParentHasVersion($parentID);
-            if (! $restoredPage) {
-                return HTTPResponse::create(sprintf('SiteTree #%d not found', $id), 400);
-            }
 
             return $restoredPage->doRestoreToStage();
         }
+
+        return null;
     }
 
     /**
