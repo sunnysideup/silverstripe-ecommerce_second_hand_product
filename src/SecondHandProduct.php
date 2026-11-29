@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct;
 
+use SilverStripe\Forms\Validation\CompositeValidator;
 use Page;
 use SilverStripe\AssetAdmin\Forms\UploadField;
 use SilverStripe\Assets\Image;
@@ -10,8 +11,6 @@ use SilverStripe\Control\Director;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\CheckboxField;
-use SilverStripe\Forms\CheckboxSetField;
-use SilverStripe\Forms\CompositeValidator;
 use SilverStripe\Forms\CurrencyField;
 use SilverStripe\Forms\DateField;
 use SilverStripe\Forms\DropdownField;
@@ -33,15 +32,11 @@ use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
 use SilverStripe\Security\SecurityToken;
-use SilverStripe\Versioned\Versioned;
-use Sunnysideup\AjaxSelectField\AjaxSelectField;
 use Sunnysideup\Ecommerce\Api\ClassHelpers;
 use Sunnysideup\Ecommerce\Config\EcommerceConfig;
 use Sunnysideup\Ecommerce\Forms\Fields\EcommerceCMSButtonField;
-use Sunnysideup\Ecommerce\Forms\Fields\ProductSelectField;
 use Sunnysideup\Ecommerce\Model\Extensions\EcommerceRole;
 use Sunnysideup\Ecommerce\Pages\Product;
-use Sunnysideup\Ecommerce\Pages\ProductGroup;
 use Sunnysideup\EcommerceSecondHandProduct\Api\CodeGenerator;
 use Sunnysideup\EcommerceSecondHandProduct\Cms\SecondHandProductAdmin;
 use Sunnysideup\EcommerceSecondHandProduct\Forms\SecondHandValidator;
@@ -92,7 +87,7 @@ use Sunnysideup\PermissionProvider\Interfaces\PermissionProviderFactoryProvider;
  * @property bool $SellersIDPhotocopy
  * @property int $BasedOnID
  * @property int $ArchivedByID
- * @method \Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct BasedOn()
+ * @method SecondHandProduct BasedOn()
  * @method \SilverStripe\Security\Member ArchivedBy()
  */
 class SecondHandProduct extends Product implements PermissionProviderFactoryProvider
@@ -794,7 +789,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
         return self::$treshold_sql_cache;
     }
 
-    public function canPurchase(Member $member = null, $checkPrice = true)
+    public function canPurchase(?Member $member = null, $checkPrice = true)
     {
         if ($this->DateItemWasSold) {
             return false;
@@ -832,7 +827,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
     {
         $embargoDays = Config::inst()->get(SecondHandProduct::class, 'embargo_number_of_days');
         if ((int) $embargoDays > 0) {
-            $date = $this->DateItemWasBought ? $this->DateItemWasBought : $this->Created;
+            $date = $this->DateItemWasBought ?: $this->Created;
             $createdDate = strtotime((string) $date);
             $daysOld = (time() - $createdDate) / (60 * 60 * 24);
             if ($daysOld <= $embargoDays) {
@@ -917,7 +912,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
 
     public function getCreatedNice()
     {
-        $date = $this->DateItemWasBought ? $this->DateItemWasBought : $this->Created;
+        $date = $this->DateItemWasBought ?: $this->Created;
         if (!$this->DateItemWasBought || (strtotime((string) $this->DateItemWasBought) > (strtotime('now') - (7 * 86400)))) {
             $date = $this->Created;
         }

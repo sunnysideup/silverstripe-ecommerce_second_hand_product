@@ -4,12 +4,8 @@ namespace Sunnysideup\EcommerceSecondHandProduct\Control;
 
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse_Exception;
-use SilverStripe\Core\Config\Config;
-use SilverStripe\Core\Environment;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\SecurityToken;
-use SilverStripe\GraphQL\Controller;
-use Sunnysideup\EcommerceSecondHandProduct\Control\ExportSecondHandProducts;
 use Sunnysideup\EcommerceSecondHandProduct\Config\SecondHandConfig;
 use Sunnysideup\EcommerceSecondHandProduct\Control\ControllerPermissionChecker;
 
@@ -37,7 +33,7 @@ trait SecondHandControllerTrait
     public function MyPermissionCheck(): bool
     {
         // the endpoint is disabled entirely if no secret is configured.
-        if (empty(SecondHandConfig::getSecretCodesFor(get_class($this)))) {
+        if (empty(SecondHandConfig::getSecretCodesFor($this::class))) {
             return false;
         }
 
@@ -55,8 +51,8 @@ trait SecondHandControllerTrait
     public function MyTokenCheck(): bool
     {
         if (null === $this->secondHandAuthenticatedByToken) {
-            $codesWithIPs = SecondHandConfig::getSecretCodesFor(get_class($this));
-            $this->secondHandAuthenticatedByToken = empty($codesWithIPs) ? false : ControllerPermissionChecker::tokenCheck($codesWithIPs, $this->extractSecretCode());
+            $codesWithIPs = SecondHandConfig::getSecretCodesFor($this::class);
+            $this->secondHandAuthenticatedByToken = $codesWithIPs === [] ? false : ControllerPermissionChecker::tokenCheck($codesWithIPs, $this->extractSecretCode());
         }
 
         return $this->secondHandAuthenticatedByToken;

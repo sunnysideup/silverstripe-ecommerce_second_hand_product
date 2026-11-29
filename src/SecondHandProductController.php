@@ -2,20 +2,20 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct;
 
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Model\ArrayData;
 use SilverStripe\Control\Middleware\HTTPCacheControlMiddleware;
-use SilverStripe\ORM\ArrayList;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
-use SilverStripe\View\ArrayData;
 use Sunnysideup\Ecommerce\Pages\ProductController;
 
 /**
  * Class \Sunnysideup\EcommerceSecondHandProduct\SecondHandProductController
  *
- * @property \Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct $dataRecord
- * @method \Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct data()
- * @mixin \Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct
+ * @property SecondHandProduct $dataRecord
+ * @method SecondHandProduct data()
+ * @mixin SecondHandProduct
  */
 class SecondHandProductController extends ProductController
 {

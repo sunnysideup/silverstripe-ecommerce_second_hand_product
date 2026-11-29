@@ -77,24 +77,19 @@ class RecentlySoldRestoreAction extends AbstractGridFieldComponent implements
                 ->addHeader('X-Status', 'Product ID Not Found.');
             return;
         }
-        else {
-            $soldProduct = SecondHandProduct::get_by_id($id);
-
-            $copy = $soldProduct->duplicate(true, [
-                'Image',
-                'BasedOn',
-                'EquivalentNewProduct',
-                'ProductGroups'
-            ]);
-            SecondHandProductActions::quick_enable($copy);
-
-            Controller::curr()->getResponse()
-                ->setStatusCode(200)
-                ->addHeader('X-Status', $soldProduct->Title . ' Copied.');
-
-            return Controller::curr()->redirect(
-                $copy->CMSEditLink()
-            );
-        }
+        $soldProduct = SecondHandProduct::get_by_id($id);
+        $copy = $soldProduct->duplicate(true, [
+            'Image',
+            'BasedOn',
+            'EquivalentNewProduct',
+            'ProductGroups'
+        ]);
+        SecondHandProductActions::quick_enable($copy);
+        Controller::curr()->getResponse()
+            ->setStatusCode(200)
+            ->addHeader('X-Status', $soldProduct->Title . ' Copied.');
+        return Controller::curr()->redirect(
+            $copy->CMSEditLink()
+        );
     }
 }

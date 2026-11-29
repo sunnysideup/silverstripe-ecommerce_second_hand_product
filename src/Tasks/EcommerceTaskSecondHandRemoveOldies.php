@@ -2,6 +2,10 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Tasks;
 
+use Symfony\Component\Console\Input\InputInterface;
+use SilverStripe\PolyExecution\PolyOutput;
+use Exception;
+use Symfony\Component\Console\Command\Command;
 use SilverStripe\Core\Environment;
 use SilverStripe\Dev\BuildTask;
 use SilverStripe\ORM\DB;
@@ -11,12 +15,13 @@ use Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct;
 
 class EcommerceTaskSecondHandRemoveOldies extends BuildTask
 {
-    private const DAYS_AGO = 360;
-    protected $title = 'Remove old second hand products that are not for sale';
+    private const int DAYS_AGO = 360;
 
-    protected $description = 'Go through all the second hand products that are not for sale and entered more than year ago and archives them.';
+    protected string $title = 'Remove old second hand products that are not for sale';
 
-    public function run($request)
+    protected static string $description = 'Go through all the second hand products that are not for sale and entered more than year ago and archives them.';
+
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
         Environment::increaseTimeLimitTo(600);
         $timeFilter = [
@@ -25,7 +30,6 @@ class EcommerceTaskSecondHandRemoveOldies extends BuildTask
         $filter = ['AllowPurchase' => 0] + $timeFilter;
         DB::alteration_message('Filter is: ' . print_r($filter, 1));
         $products = SecondHandProduct::get()->filter($filter)->limit(300);
-
         foreach ($products as $product) {
             DB::alteration_message(
                 '
@@ -36,18 +40,18 @@ class EcommerceTaskSecondHandRemoveOldies extends BuildTask
 
             try {
                 $this->autoArchiveProduct($product);
-            } catch (\Exception $exception) {
+            } catch (Exception $exception) {
                 DB::alteration_message('Caught exception, could not delete item ' . $exception->getMessage(), 'deleted');
             }
         }
-
         DB::alteration_message(' ================= Completed =================  ');
+        return Command::SUCCESS;
     }
 
     protected function autoArchiveProduct(SecondHandProduct $obj)
     {
         $archivedRecord = SecondHandProductActions::archive($obj->ID);
-        if ($archivedRecord && $archivedRecord instanceof SecondHandArchive) {
+        if ($archivedRecord instanceof SecondHandArchive && $archivedRecord instanceof SecondHandArchive) {
             $archivedRecord->AutoArchive = true;
             $archivedRecord->write();
         } else {

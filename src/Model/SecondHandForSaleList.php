@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Model;
 
+use Exception;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Forms\LiteralField;
@@ -33,6 +34,7 @@ use Sunnysideup\Vardump\ArrayToTable;
 class SecondHandForSaleList extends DataObject
 {
     protected static $archive_count = 0;
+
     private static $keep_list_for_days = 21;
 
     private static $last_edited_remove_in_days = 30;
@@ -326,7 +328,7 @@ class SecondHandForSaleList extends DataObject
         // important, sort alpabetically.
         sort($list);
 
-        return '<ol>' . implode($list) . '</ol>';
+        return '<ol>' . implode('', $list) . '</ol>';
     }
 
     protected function codeToDetailsInner(string $code, ?bool $showHistory = false): string
@@ -366,10 +368,10 @@ class SecondHandForSaleList extends DataObject
 
                 try {
                     $archivedRecord = SecondHandProductActions::archive($obj->ID);
-                } catch (\Exception $exception) {
+                } catch (Exception $exception) {
                     DB::alteration_message('Caught exception, could not delete item ' . $exception->getMessage(), 'deleted');
                 }
-                if ($archivedRecord && $archivedRecord instanceof SecondHandArchive) {
+                if ($archivedRecord instanceof SecondHandArchive && $archivedRecord instanceof SecondHandArchive) {
                     $archivedRecord->AutoArchived = true;
                     $archivedRecord->write();
                 } else {

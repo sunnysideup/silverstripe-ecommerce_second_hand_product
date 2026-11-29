@@ -63,14 +63,14 @@ use Sunnysideup\Vardump\ArrayToTable;
  */
 class SecondHandArchive extends DataObject
 {
-    private const MAPPING_FROM_ARCHIVE_TO_SH_PRODUCT = [
+    private const array MAPPING_FROM_ARCHIVE_TO_SH_PRODUCT = [
         'OriginalItemCreated' => 'Created',
         'OriginalItemLastEdited' => 'LastEdited',
         'PageID' => 'ID',
         'SoldOnBehalf' => 'SellingOnBehalf',
     ];
 
-    private const OTHER_MAPPABLE_FIELDS = [
+    private const array OTHER_MAPPABLE_FIELDS = [
         'Title',
         'Price',
         'InternalItemID',
@@ -103,6 +103,7 @@ class SecondHandArchive extends DataObject
         'SellersIDPhotocopy',
         'ImageID',
     ];
+
     private static $table_name = 'SecondHandArchive';
 
     private static $db = [
@@ -408,12 +409,11 @@ class SecondHandArchive extends DataObject
 
     public function getHistoryData(?string $code = ''): array
     {
-        $obj = DataObject::get_one(SecondHandProduct::class);
-        $array = [];
+        $obj = SecondHandProduct::get()->setUseCache(true)->first();
         if ($obj && $this->InternalItemID) {
-            $array = $obj->getHistoryData($this->InternalItemID);
+            return $obj->getHistoryData($this->InternalItemID);
         }
 
-        return $array;
+        return [];
     }
 }

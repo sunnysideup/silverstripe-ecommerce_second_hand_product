@@ -2,7 +2,6 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Reports;
 
-use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\FieldList;
@@ -77,9 +76,7 @@ class StaleSecondHandProduct extends Report
             $params['OlderThanNDays'] = Config::inst()->get(StaleSecondHandProduct::class, 'default_days_back');
         }
 
-        if (! isset($params['Title'])) {
-            $params['Title'] = '';
-        }
+        $params['Title'] ??= '';
 
         $ts = strtotime('-' . $params['OlderThanNDays'] . ' days');
 

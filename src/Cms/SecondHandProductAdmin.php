@@ -129,7 +129,7 @@ class SecondHandProductAdmin extends ModelAdmin
                 }
                 $archivedProduct = SecondHandProductActions::archive($id);
                 //after deleting the product redirect to the archived page
-                if ($archivedProduct) {
+                if ($archivedProduct instanceof SecondHandArchive) {
                     $this->getResponse()->addHeader(
                         'X-Status',
                         rawurlencode(_t(

@@ -2,7 +2,6 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Model\Process;
 
-use SilverStripe\Security\Member;
 use Sunnysideup\Ecommerce\Interfaces\OrderStepInterface;
 use Sunnysideup\Ecommerce\Model\Order;
 use Sunnysideup\Ecommerce\Model\Process\OrderStep;

@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Api;
 
+use RuntimeException;
 use Exception;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Director;
@@ -27,7 +28,7 @@ class SecondHandProductActions
     {
         if (Director::isLive()) {
             if ($buyable && $buyable->exists() && $buyable->InternalItemID) {
-                $dbName = $databaseName ? $databaseName : DB::get_conn()->getSelectedDatabase();
+                $dbName = $databaseName ?: DB::get_conn()->getSelectedDatabase();
                 // the database name is used as an identifier - only allow safe characters.
                 if (! is_string($dbName) || ! preg_match('/^[A-Za-z0-9_$]+$/', $dbName)) {
                     return;
@@ -46,7 +47,7 @@ class SecondHandProductActions
                         if ($archivedByID) {
                             $archivedByLine = 'SecondHandProduct' . $ext . '.ArchivedByID = ' . $archivedByID . ',';
                         }
-                        $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'' . date('Y-m-d') . '\',';
+                        $dateItemSoldLine = '' . $dbName . '."SecondHandProduct' . $ext . '"."DateItemWasSold" = \'' . date('Y-m-d') . "',";
                         $zeroOrOne = 0;
                     } else {
                         $price = (float) ($buyable->Price ?: 0);
@@ -90,8 +91,8 @@ class SecondHandProductActions
 
             try {
                 $secondHandProduct->doArchive();
-            } catch (Exception $e) {
-                user_error('Could not archive ' . $secondHandProduct->Title . ' - ' . $secondHandProduct->InternalItemID . ' please check dates', E_USER_ERROR);
+            } catch (Exception) {
+                throw new RuntimeException('Could not archive ' . $secondHandProduct->Title . ' - ' . $secondHandProduct->InternalItemID . ' please check dates');
             }
 
             return SecondHandArchive::get()->filter(['InternalItemID' => $internalItemID])->first();

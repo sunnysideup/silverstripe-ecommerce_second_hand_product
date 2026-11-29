@@ -15,9 +15,9 @@ use Sunnysideup\Ecommerce\Model\Address\EcommerceCountry;
  */
 class ControllerPermissionChecker extends Controller
 {
-    private const MAX_FAILURES = 20;
+    private const int MAX_FAILURES = 20;
 
-    private const FAILURE_WINDOW_IN_SECONDS = 600;
+    private const int FAILURE_WINDOW_IN_SECONDS = 600;
 
     /**
      * checks that the url is contains the secret code and is coming from the correct IP address (if not set to wildcard).
