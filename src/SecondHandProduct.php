@@ -804,7 +804,7 @@ class SecondHandProduct extends Product implements PermissionProviderFactoryProv
     }
 
     #[Override]
-    public function canPurchase(Member $member = null, $checkPrice = true)
+    public function canPurchase(?Member $member = null, $checkPrice = true)
     {
         if ($this->DateItemWasSold) {
             return false;

@@ -419,11 +419,10 @@ class SecondHandArchive extends DataObject
     public function getHistoryData(?string $code = ''): array
     {
         $obj = SecondHandProduct::get()->setUseCache(true)->first();
-        $array = [];
         if ($obj && $this->InternalItemID) {
-            $array = $obj->getHistoryData($this->InternalItemID);
+            return $obj->getHistoryData($this->InternalItemID);
         }
 
-        return $array;
+        return [];
     }
 }

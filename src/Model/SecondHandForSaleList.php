@@ -382,7 +382,7 @@ class SecondHandForSaleList extends DataObject
                     DB::alteration_message('Caught exception, could not delete item ' . $exception->getMessage(), 'deleted');
                 }
 
-                if ($archivedRecord && $archivedRecord instanceof SecondHandArchive) {
+                if ($archivedRecord instanceof SecondHandArchive && $archivedRecord instanceof SecondHandArchive) {
                     $archivedRecord->AutoArchived = true;
                     $archivedRecord->write();
                 } else {

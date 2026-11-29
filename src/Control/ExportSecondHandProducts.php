@@ -159,9 +159,7 @@ class ExportSecondHandProducts extends Controller
 
                     $filename = $image->getFilename();
                     $location = Controller::join_links(ASSETS_PATH, $filename);
-                    if (! isset($array[$secondHandProduct->InternalItemID])) {
-                        $array[$secondHandProduct->InternalItemID] = [];
-                    }
+                    $array[$secondHandProduct->InternalItemID] ??= [];
 
                     $fileSize = 0;
                     if (file_exists($location)) {

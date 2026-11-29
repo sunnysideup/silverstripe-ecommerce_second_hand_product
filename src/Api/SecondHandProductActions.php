@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\EcommerceSecondHandProduct\Api;
 
+use RuntimeException;
 use Exception;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Director;
@@ -92,7 +93,7 @@ class SecondHandProductActions
             try {
                 $secondHandProduct->doArchive();
             } catch (Exception) {
-                user_error('Could not archive ' . $secondHandProduct->Title . ' - ' . $secondHandProduct->InternalItemID . ' please check dates', E_USER_ERROR);
+                throw new RuntimeException('Could not archive ' . $secondHandProduct->Title . ' - ' . $secondHandProduct->InternalItemID . ' please check dates');
             }
 
             return SecondHandArchive::get()->filter(['InternalItemID' => $internalItemID])->first();

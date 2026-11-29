@@ -4,7 +4,6 @@ namespace Sunnysideup\EcommerceSecondHandProduct\Tasks;
 
 use SilverStripe\Core\Environment;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DB;
 use SilverStripe\PolyExecution\PolyOutput;
 use SilverStripe\Versioned\Versioned;
 use Sunnysideup\Ecommerce\Model\OrderItem;
@@ -33,6 +32,7 @@ class EcommerceTaskSecondHandSoldCodes extends BuildTask
         Environment::increaseTimeLimitTo(600);
         $output->writeForHtml('<p><a href="/dev/tasks/Sunnysideup-EcommerceSecondHandProduct-Tasks-EcommerceTaskSecondCheckSoldItems">Check Products Codes</a></p>');
         $output->writeln(' ================= Sold =================  ');
+
         $ids = OrderItem::get()->filter(['BuyableClassName' => SecondHandProduct::class])->column('BuyableID');
         $products = SecondHandProduct::get()->filterAny(['AllowPurchase' => 0, 'ID' => $ids]);
         foreach ($products as $product) {

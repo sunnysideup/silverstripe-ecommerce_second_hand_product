@@ -4,7 +4,6 @@ namespace Sunnysideup\EcommerceSecondHandProduct\Tasks;
 
 use SilverStripe\Core\Environment;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DB;
 use SilverStripe\PolyExecution\PolyOutput;
 use SilverStripe\Versioned\Versioned;
 use Sunnysideup\EcommerceSecondHandProduct\SecondHandProduct;
@@ -33,6 +32,7 @@ class EcommerceTaskSecondCheckSoldItems extends BuildTask
         Environment::increaseTimeLimitTo(600);
         $output->writeln(' ================= Started =================  ');
         $output->writeln('<p>' . $this->description . '</p>');
+
         $errors = [];
         $codes = $input->getOption('codes');
         if ($codes) {

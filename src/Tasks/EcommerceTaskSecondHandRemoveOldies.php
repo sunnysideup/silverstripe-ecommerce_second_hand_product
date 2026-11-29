@@ -5,7 +5,6 @@ namespace Sunnysideup\EcommerceSecondHandProduct\Tasks;
 use Exception;
 use SilverStripe\Core\Environment;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DB;
 use SilverStripe\PolyExecution\PolyOutput;
 use Sunnysideup\EcommerceSecondHandProduct\Api\SecondHandProductActions;
 use Sunnysideup\EcommerceSecondHandProduct\Model\SecondHandArchive;
@@ -54,7 +53,7 @@ class EcommerceTaskSecondHandRemoveOldies extends BuildTask
     protected function autoArchiveProduct(SecondHandProduct $obj)
     {
         $archivedRecord = SecondHandProductActions::archive($obj->ID);
-        if ($archivedRecord && $archivedRecord instanceof SecondHandArchive) {
+        if ($archivedRecord instanceof SecondHandArchive && $archivedRecord instanceof SecondHandArchive) {
             $archivedRecord->AutoArchive = true;
             $archivedRecord->write();
         } else {
