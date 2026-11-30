@@ -70,3 +70,8 @@ You can pay us to create an improved / adapted version of this module for your o
 
 
 Sunny Side Up Ltd.
+
+## Outstanding issues (Silverstripe 6 review)
+
+- src/Cms/CMSPageAddControllerSecondHandProducts.php: custom `doAdd`/`doCancel` were removed (parent class handlers are used); verify the "Add Second Hand Product" CMS flow on SS6 - minor.
+- src/Tasks/EcommerceTaskSecondHandDeleteOldImages.php, EcommerceTaskSecondHandRemoveOldies.php: `user_error` on failure should be replaced with task output - minor.

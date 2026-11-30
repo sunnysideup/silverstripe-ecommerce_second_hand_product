@@ -106,11 +106,11 @@ class SecondHandProductActions
     {
         $restoredPage = Versioned::get_latest_version(SiteTree::class, $id);
         if (! $restoredPage) {
-            return new HTTPResponse("SiteTree #{$id} not found", 400);
+            return HTTPResponse::create("SiteTree #{$id} not found", 400);
         }
         // only second hand products can be restored here
         if (! is_a($restoredPage->ClassName, SecondHandProduct::class, true)) {
-            return new HTTPResponse("SiteTree #{$id} is not a second hand product", 400);
+            return HTTPResponse::create("SiteTree #{$id} is not a second hand product", 400);
         }
         $parentID = $restoredPage->ParentID;
         if ($parentID) {
