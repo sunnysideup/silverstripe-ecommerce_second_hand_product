@@ -8,13 +8,14 @@
 [![Monthly Downloads](https://poser.pugx.org/sunnysideup/ecommerce_second_hand_product/d/monthly)](https://packagist.org/packages/sunnysideup/ecommerce_second_hand_product)
 
 
-## Documentation
+## TL;DR
 
+![helpfulrobot](https://helpfulrobot.io/sunnysideup/ecommerce_second_hand_product/badge)
 
+### Outstanding issues (Silverstripe 6 review)
 
- * [Developer Docs](docs/en/INDEX.md)
- * [User Guide](docs/en/userguide.md)
- * [API Docs](http://docs.ssmods.com/sunnysideup/ecommerce_second_hand_product/classes.xhtml)
+- src/Cms/CMSPageAddControllerSecondHandProducts.php: custom `doAdd`/`doCancel` were removed (parent class handlers are used); verify the "Add Second Hand Product" CMS flow on SS6 - minor.
+- src/Tasks/EcommerceTaskSecondHandDeleteOldImages.php, EcommerceTaskSecondHandRemoveOldies.php: `user_error` on failure should be replaced with task output - minor.
 
 
 ## Requirements
